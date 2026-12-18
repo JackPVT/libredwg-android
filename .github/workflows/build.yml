@@ -63,4 +63,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: libredwg-android-arm64
-          path: $HOME/artifact
+          path: /home/runner/artifact
+          if-no-files-found: error

@@ -43,7 +43,12 @@ jobs:
             --disable-bindings \
             --disable-write \
             --disable-docs \
+            --disable-werror \
             CFLAGS="-O2 -fPIC -Wno-error -Wno-sign-compare"
+
+          # Xoa cung moi co -Werror trong tat ca Makefile sau khi configure
+          find . -name "Makefile" -exec sed -i 's/-Werror//g' {} +
+
           make -j$(nproc)
           make install
 

@@ -10,7 +10,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y autoconf automake libtool pkg-config git texinfo
+          sudo apt-get install -y autoconf automake libtool pkg-config git texinfo unzip wget
 
       - name: Setup Android NDK r26d
         run: |
@@ -43,7 +43,7 @@ jobs:
             --disable-bindings \
             --disable-write \
             --disable-docs \
-            CFLAGS="-O2 -fPIC"
+            CFLAGS="-O2 -fPIC -Wno-error -Wno-sign-compare"
           make -j$(nproc)
           make install
 

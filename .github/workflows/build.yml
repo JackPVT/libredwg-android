@@ -1,0 +1,61 @@
+name: Build LibreDWG Android (.so)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config git texinfo
+
+      - name: Setup Android NDK r26d
+        run: |
+          wget -q https://dl.google.com/android/repository/android-ndk-r26d-linux.zip
+          unzip -q android-ndk-r26d-linux.zip -d $HOME
+          echo "NDK_DIR=$HOME/android-ndk-r26d" >> $GITHUB_ENV
+
+      - name: Clone LibreDWG
+        run: git clone --depth 1 https://github.com/LibreDWG/libredwg.git $HOME/libredwg
+
+      - name: Cross-compile arm64-v8a
+        run: |
+          cd $HOME/libredwg
+          export TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64"
+          export TARGET=aarch64-linux-android
+          export API=24
+          export AR="$TOOLCHAIN/bin/llvm-ar"
+          export CC="$TOOLCHAIN/bin/${TARGET}${API}-clang"
+          export CXX="$TOOLCHAIN/bin/${TARGET}${API}-clang++"
+          export LD="$TOOLCHAIN/bin/ld"
+          export RANLIB="$TOOLCHAIN/bin/llvm-ranlib"
+          export STRIP="$TOOLCHAIN/bin/llvm-strip"
+
+          ./autogen.sh
+          ./configure \
+            --host=$TARGET \
+            --prefix="$HOME/out" \
+            --enable-shared \
+            --disable-static \
+            --disable-bindings \
+            --disable-write \
+            --disable-docs \
+            CFLAGS="-O2 -fPIC"
+          make -j$(nproc)
+          make install
+
+      - name: Package output
+        run: |
+          mkdir -p $HOME/artifact/jniLibs/arm64-v8a
+          mkdir -p $HOME/artifact/cpp/include
+          cp $HOME/out/lib/libredwg.so $HOME/artifact/jniLibs/arm64-v8a/
+          cp -r $HOME/out/include/* $HOME/artifact/cpp/include/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libredwg-android-arm64
+          path: $HOME/artifact
